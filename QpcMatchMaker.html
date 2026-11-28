@@ -1,0 +1,583 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pickleball Match Maker</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f1f5f9;
+ color:#172033;
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:11px 15px;font-weight:bold}
+.app{display:flex;min-height:100vh}
+.sidebar{
+ width:250px;background:#102c3b;color:white;
+ padding:22px 15px;position:fixed;left:0;top:0;
+ height:100vh;z-index:10;transition:.3s;
+}
+.logo{font-size:21px;font-weight:bold;margin-bottom:8px}
+.sublogo{font-size:12px;color:#b9cbd3;margin-bottom:30px}
+.nav-title{font-size:11px;color:#8faab7;margin:20px 10px 8px}
+.nav-btn{
+ display:block;width:100%;text-align:left;
+ background:transparent;color:#d8e5eb;margin:5px 0;
+ padding:14px;border-radius:9px;
+}
+.nav-btn.active,.nav-btn:hover{background:#167d70;color:white}
+.main{margin-left:250px;width:calc(100% - 250px);padding:20px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.menu{background:#102c3b;color:white;display:none}
+h1{font-size:24px;margin:0}
+.muted{color:#64748b;font-size:13px}
+.panel{
+ background:white;padding:18px;border-radius:13px;
+ margin-bottom:17px;box-shadow:0 2px 8px #00000009;
+}
+h2{font-size:18px;margin:0 0 15px}
+h3{font-size:16px}
+label{display:block;font-weight:bold;font-size:13px;margin-bottom:7px}
+input,textarea,select{
+ width:100%;padding:12px;border:1px solid #d5dee6;
+ border-radius:8px;background:white;margin-bottom:12px;
+}
+textarea{min-height:115px;resize:vertical}
+.primary{background:#087f70;color:white}
+.secondary{background:#e5edf2;color:#243746}
+.danger{background:#fee2e2;color:#b91c1c}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.tab{
+ background:#e8eef2;color:#334155;flex:1;min-width:120px;
+}
+.tab.active{background:#087f70;color:white}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#edf7f5;padding:15px;border-radius:10px}
+.stat strong{display:block;font-size:25px;color:#087f70}
+.stat small{color:#64748b}
+.match{
+ border:1px solid #dce5eb;border-radius:10px;
+ padding:14px;margin:10px 0;
+}
+.match-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}
+.team{background:#f1f5f9;border-radius:8px;padding:11px;margin:7px 0}
+.vs{text-align:center;color:#087f70;font-weight:bold;font-size:12px}
+.badge{background:#dff5ed;color:#08745e;padding:5px 9px;border-radius:20px;font-size:11px}
+.hidden{display:none!important}
+.player-list{display:flex;flex-wrap:wrap;gap:7px}
+.player{background:#edf2f7;padding:8px 11px;border-radius:20px;font-size:13px}
+.round-title{margin-top:22px;border-bottom:2px solid #e2e8f0;padding-bottom:9px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:700px){
+ .sidebar{transform:translateX(-100%)}
+ .sidebar.open{transform:translateX(0)}
+ .main{margin-left:0;width:100%;padding:13px}
+ .menu{display:block}
+ .grid{grid-template-columns:1fr}
+ .stats{grid-template-columns:repeat(3,1fr)}
+ h1{font-size:19px}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar" id="sidebar">
+ <div class="logo">🏓QPC Match Maker</div>
+ <div class="sublogo">Quiapo Pickleball Crew</div>
+
+ <div class="nav-title">MAIN MENU</div>
+ <button class="nav-btn active" onclick="setMode('tournament',this)">
+ 🏆 Tournament
+ </button>
+ <button class="nav-btn" onclick="setMode('open',this)">
+ 🎾 Open Play
+ </button>
+
+ <div class="nav-title">PAIRING SYSTEM</div>
+ <button class="nav-btn" onclick="setPairing('blind',this)">
+ 🎲 Blind Pairing
+ </button>
+ <button class="nav-btn" onclick="setPairing('fixed',this)">
+ 👥 Fixed Pairing
+ </button>
+
+ <div class="nav-title">INFORMATION</div>
+ <button class="nav-btn" onclick="showSection('players')">
+ 👤 Players
+ </button>
+ <button class="nav-btn" onclick="showSection('matches')">
+ 📋 Match Schedule
+ </button>
+ <button class="nav-btn" onclick="showSection('records')">
+ 📊 Player Records
+ </button>
+</aside>
+
+<main class="main">
+ <div class="topbar">
+  <button class="menu" onclick="toggleSidebar()">☰</button>
+  <div>
+   <h1 id="pageTitle">Tournament</h1>
+   <div class="muted">Fair Play • Equal Matches • One Team</div>
+  </div>
+ </div>
+
+ <section id="setup">
+
+  <div class="panel">
+   <h2>⚙️ Game Settings</h2>
+
+   <label>Pairing System</label>
+   <div class="tabs">
+    <button class="tab active" id="blindTab" onclick="choosePairing('blind')">🎲 Blind Pairing</button>
+    <button class="tab" id="fixedTab" onclick="choosePairing('fixed')">👥 Fixed Pairing</button>
+   </div>
+
+   <div id="pairDescription" class="muted">
+    Random partners and opponents every match.
+   </div>
+  </div>
+
+  <div class="panel">
+   <h2>👤 Add Players</h2>
+   <label>Enter player names (one name per line)</label>
+   <textarea id="playerInput" placeholder="Juan&#10;Pedro&#10;Maria&#10;Ana&#10;Mark&#10;James&#10;"></textarea>
+   <div class="actions">
+    <button class="primary" onclick="addPlayers()">Add Players</button>
+    <button class="secondary" onclick="clearPlayers()">Clear Players</button>
+   </div>
+   <h3>Registered Players: <span id="playerCount">0</span></h3>
+   <div class="player-list" id="playerList"></div>
+  </div>
+
+  <div class="panel">
+   <h2>🏟️ Match Configuration</h2>
+   <div class="grid">
+    <div>
+     <label>Number of Courts</label>
+     <input type="number" id="courts" min="1" max="20" value="2">
+    </div>
+    <div>
+     <label>Number of Rounds</label>
+     <input type="number" id="rounds" min="1" max="100" value="5">
+    </div>
+   </div>
+
+   <div class="muted" id="fairNotice">
+    The system will balance the number of matches for every player.
+   </div>
+   <br>
+   <button class="primary" style="width:100%" onclick="generateSchedule()">
+    ⚡ GENERATE MATCHES
+   </button>
+  </div>
+
+ </section>
+
+ <section id="matches" class="hidden">
+  <div class="panel">
+   <h2>📋 Match Schedule</h2>
+   <div class="stats">
+    <div class="stat"><strong id="totalMatches">0</strong><small>Total Matches</small></div>
+    <div class="stat"><strong id="currentRound">0</strong><small>Current Round</small></div>
+    <div class="stat"><strong id="totalPlayers">0</strong><small>Players</small></div>
+   </div>
+   <br>
+   <div class="actions">
+    <button class="secondary" onclick="previousRound()">◀ Previous</button>
+    <button class="primary" onclick="nextRound()">Next Round ▶</button>
+    <button class="danger" onclick="resetSchedule()">Reset</button>
+   </div>
+  </div>
+
+  <div id="scheduleContainer"></div>
+ </section>
+
+ <section id="players" class="hidden">
+  <div class="panel">
+   <h2>👤 Registered Players</h2>
+   <div id="playersSection"></div>
+  </div>
+ </section>
+
+ <section id="records" class="hidden">
+  <div class="panel">
+   <h2>📊 Player Records</h2>
+   <div class="muted">Total matches played by each player.</div>
+   <br>
+   <div id="recordsContainer"></div>
+  </div>
+ </section>
+
+</main>
+</div>
+
+<script>
+let mode = "tournament";
+let pairing = "blind";
+let players = [];
+let schedule = [];
+let currentMatchIndex = 0;
+let records = {};
+let fixedTeams = [];
+let matchId = 0;
+
+function toggleSidebar(){
+ document.getElementById("sidebar").classList.toggle("open");
+}
+
+function setMode(value,btn){
+ mode=value;
+ document.querySelectorAll(".sidebar .nav-btn").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ document.getElementById("pageTitle").textContent =
+ mode==="tournament"?"Tournament":"Open Play";
+ showSection("setup");
+}
+
+function setPairing(value,btn){
+ choosePairing(value);
+ document.querySelectorAll(".sidebar .nav-btn").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+}
+
+function choosePairing(value){
+ pairing=value;
+ document.getElementById("blindTab").classList.toggle("active",value==="blind");
+ document.getElementById("fixedTab").classList.toggle("active",value==="fixed");
+ document.getElementById("pairDescription").textContent =
+ value==="blind"
+ ? "Random partners and opponents every match."
+ : "Partners stay together throughout the schedule. Opponents rotate.";
+}
+
+function showSection(section){
+ ["setup","matches","players","records"].forEach(id=>{
+  document.getElementById(id).classList.toggle("hidden",id!==section);
+ });
+ if(section==="players") renderPlayers();
+ if(section==="records") renderRecords();
+ if(section==="matches") renderSchedule();
+ document.getElementById("sidebar").classList.remove("open");
+}
+
+function addPlayers(){
+ const names=document.getElementById("playerInput").value
+ .split("\n").map(x=>x.trim()).filter(Boolean);
+
+ names.forEach(name=>{
+  if(!players.some(p=>p.toLowerCase()===name.toLowerCase())){
+   players.push(name);
+   records[name]=0;
+  }
+ });
+
+ document.getElementById("playerInput").value="";
+ renderPlayers();
+}
+
+function clearPlayers(){
+ if(!confirm("Remove all registered players?"))return;
+ players=[];
+ records={};
+ fixedTeams=[];
+ schedule=[];
+ renderPlayers();
+}
+
+function renderPlayers(){
+ document.getElementById("playerCount").textContent=players.length;
+ document.getElementById("playerList").innerHTML=
+ players.map(p=>`<span class="player">${escapeHTML(p)}</span>`).join("");
+ document.getElementById("playersSection").innerHTML=
+ players.length?players.map(p=>`<div class="player" style="margin:5px">${escapeHTML(p)}</div>`).join(""):"No players added.";
+}
+
+function escapeHTML(str){
+ return String(str).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function shuffle(arr){
+ let a=[...arr];
+ for(let i=a.length-1;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+
+function generateSchedule(){
+ const courtCount=Math.max(1,Math.min(20,parseInt(document.getElementById("courts").value)||1));
+ const roundsInput = document.getElementById("rounds").value.trim();
+
+const roundCount = roundsInput === ""
+ ? Math.ceil(players.length / 4) * 2
+ : Math.max(1, Math.min(100, parseInt(roundsInput) || 1));
+ 
+ if(players.length<4){
+  alert("You need at least 4 players to generate doubles matches.");
+  return;
+ }
+
+ if(pairing==="fixed" && players.length<4){
+  alert("Not enough players.");
+  return;
+ }
+
+ if(pairing==="fixed" && players.length%2!==0){
+  alert("Fixed Pairing requires an even number of players. Add one more player.");
+  return;
+ }
+
+ schedule=[];
+ currentMatchIndex=0;
+ matchId=0;
+ records={};
+ players.forEach(p=>records[p]=0);
+
+ if(pairing==="fixed"){
+  fixedTeams=[];
+  let shuffled=[...players];
+  for(let i=0;i<shuffled.length;i+=2){
+   fixedTeams.push([shuffled[i],shuffled[i+1]]);
+  }
+ }
+
+ let playerCount={};
+ players.forEach(p=>playerCount[p]=0);
+
+ let teamCount={};
+ fixedTeams.forEach((t,i)=>teamCount[i]=0);
+
+ let waitCount={};
+ players.forEach(p=>waitCount[p]=0);
+
+ for(let r=0;r<roundCount;r++){
+  let roundMatches=[];
+
+  if(pairing==="blind"){
+   let available=[...players];
+
+   // Prioritize players with fewer matches.
+   available.sort((a,b)=>
+    playerCount[a]-playerCount[b] ||
+    waitCount[b]-waitCount[a] ||
+    Math.random()-.5
+   );
+
+   let maxMatches=Math.min(courtCount,Math.floor(players.length/4));
+
+   for(let c=0;c<maxMatches;c++){
+    let selected=available.splice(0,4);
+    if(selected.length<4)break;
+
+    let shuffled=shuffle(selected);
+    let team1=[shuffled[0],shuffled[1]];
+    let team2=[shuffled[2],shuffled[3]];
+
+    roundMatches.push({
+     id:++matchId,court:c+1,team1,team2,round:r+1
+    });
+
+    selected.forEach(p=>{
+     playerCount[p]++;
+     waitCount[p]=0;
+    });
+   }
+
+   available.forEach(p=>waitCount[p]++);
+  }
+
+  else{
+   let available=fixedTeams.map((team,i)=>i);
+
+   available.sort((a,b)=>
+    teamCount[a]-teamCount[b] ||
+    Math.random()-.5
+   );
+
+   let maxMatches=Math.min(courtCount,Math.floor(fixedTeams.length/2));
+
+   for(let c=0;c<maxMatches;c++){
+    let a=available.shift();
+    let b=available.shift();
+    if(a===undefined||b===undefined)break;
+
+    let team1=fixedTeams[a];
+    let team2=fixedTeams[b];
+
+    roundMatches.push({
+     id:++matchId,court:c+1,team1:[...team1],team2:[...team2],round:r+1
+    });
+
+    teamCount[a]++;
+    teamCount[b]++;
+    [...team1,...team2].forEach(p=>playerCount[p]++);
+   }
+  }
+
+  schedule.push({
+   round:r+1,
+   matches:roundMatches
+  });
+ }
+
+ // Final player records
+ players.forEach(p=>records[p]=playerCount[p]);
+
+ renderSchedule();
+ showSection("matches");
+}
+
+
+function getAllMatches(){
+ return schedule.flatMap(round =>
+  round.matches.map(match => ({
+   ...match,
+   round: round.round
+  }))
+ );
+}
+
+function renderSchedule(){
+ const container=document.getElementById("scheduleContainer");
+ const allMatches=getAllMatches();
+
+ if(allMatches.length===0){
+  container.innerHTML='<div class="panel">No matches available.</div>';
+  document.getElementById("totalMatches").textContent=0;
+  document.getElementById("currentRound").textContent=0;
+  document.getElementById("totalPlayers").textContent=players.length;
+  return;
+ }
+
+ const current=allMatches[currentMatchIndex];
+ const next=allMatches[currentMatchIndex+1];
+
+ document.getElementById("totalMatches").textContent=allMatches.length;
+ document.getElementById("currentRound").textContent=current.round;
+ document.getElementById("totalPlayers").textContent=players.length;
+
+ function matchCard(m,title,color){
+  if(!m) return `
+   <div class="panel">
+    <h2>${title}</h2>
+    <p class="muted">No more games available.</p>
+   </div>`;
+
+  return `
+   <div class="panel" style="border:2px solid ${color}">
+    <div class="match-head">
+     <h2>${title}</h2>
+     <span class="badge">ROUND ${m.round}</span>
+    </div>
+    <div class="badge">COURT ${m.court}</div>
+    <div class="team" style="text-align:center">
+     <b>TEAM A</b><br>
+     ${m.team1.map(escapeHTML).join(" & ")}
+    </div>
+    <div class="vs">VS</div>
+    <div class="team" style="text-align:center">
+     <b>TEAM B</b><br>
+     ${m.team2.map(escapeHTML).join(" & ")}
+    </div>
+    <div class="muted">Match #${m.id}</div>
+   </div>`;
+ }
+
+ container.innerHTML=`
+  ${matchCard(current,"🏓 CURRENT MATCH","#087f70")}
+  ${matchCard(next,"⏭️ NEXT GAME","#3b82f6")}
+
+  <div class="panel">
+   <h2>Match Progress</h2>
+   <p>${currentMatchIndex+1} of ${allMatches.length} matches</p>
+   <div style="background:#e2e8f0;height:9px;border-radius:20px;overflow:hidden">
+    <div style="
+     background:#087f70;
+     width:${((currentMatchIndex+1)/allMatches.length)*100}%;
+     height:100%">
+    </div>
+   </div>
+   <br>
+   <div class="actions">
+    <button class="secondary"
+     onclick="previousRound()"
+     ${currentMatchIndex===0?"disabled":""}>
+     ◀ Previous Match
+    </button>
+
+    <button class="primary"
+     onclick="nextRound()"
+     ${!next?"disabled":""}>
+     NEXT GAME ▶
+    </button>
+   </div>
+
+   ${!next?'<h3 style="color:#087f70">🏆 ALL MATCHES COMPLETED!</h3>':""}
+  </div>
+ `;
+}
+
+
+
+function nextRound(){
+ const allMatches=getAllMatches();
+
+ if(currentMatchIndex<allMatches.length-1){
+  currentMatchIndex++;
+  renderSchedule();
+ }else{
+  alert("All matches completed!");
+ }
+}
+
+function previousRound(){
+ if(currentMatchIndex>0){
+  currentMatchIndex--;
+  renderSchedule();
+ }
+}
+
+
+function renderRecords(){
+ const sorted=[...players].sort((a,b)=>records[b]-records[a]);
+ document.getElementById("recordsContainer").innerHTML=`
+ <div style="overflow-x:auto">
+ <table style="width:100%;border-collapse:collapse;text-align:left">
+ <tr style="background:#edf2f7">
+ <th style="padding:12px">Player</th>
+ <th style="padding:12px">Matches Played</th>
+ </tr>
+ ${sorted.map(p=>`
+ <tr style="border-bottom:1px solid #ddd">
+ <td style="padding:12px">${escapeHTML(p)}</td>
+ <td style="padding:12px"><b>${records[p]||0}</b></td>
+ </tr>
+ `).join("")}
+ </table></div>`;
+}
+
+function resetSchedule(){
+ if(!confirm("Reset all matches?"))return;
+
+ schedule=[];
+ currentMatchIndex=0;
+ renderSchedule();
+}
+
+renderPlayers();
+renderSchedule();
+</script>
+</body>
+</html>
